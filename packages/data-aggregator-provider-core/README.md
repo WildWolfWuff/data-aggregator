@@ -38,18 +38,26 @@ class CsvConfig(DataProviderConfigBase):
   directory: str
 
 
-class CsvProvider(DataProvider):
+class CsvCollectorConfig(DataCollectorConfigBase):
+  encoding: str = "utf-8"
+
+
+class CsvExporterConfig(DataExporterConfigBase):
+  index: bool = False
+
+
+class CsvProvider(DataProvider[CsvConfig, CsvCollectorConfig, CsvExporterConfig]):
   provider_type = "csv"
   config_model = CsvConfig
+  collector_config_model = CsvCollectorConfig
+  exporter_config_model = CsvExporterConfig
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  config: CsvConfig
+  async def collect(self, name: str, collector: CsvCollectorConfig) -> pd.DataFrame:
+    return pd.read_csv(f"{self.config.directory}/{collector.source}", encoding=collector.encoding)
 
-  async def collect(self, collector: DataCollectorConfigBase) -> pd.DataFrame:
-    return pd.read_csv(f"{self.config.directory}/{collector.source}")
-
-  async def export(self, data: pd.DataFrame, exporter: DataExporterConfigBase) -> None:
-    data.to_csv(f"{self.config.directory}/{exporter.target}", index=False)
+  async def export(self, data: pd.DataFrame, name: str, exporter: CsvExporterConfig) -> None:
+    data.to_csv(f"{self.config.directory}/{exporter.target}", index=exporter.index)
 
   async def close(self) -> None:
     """Optional: release connections, file handles, ..."""
@@ -59,8 +67,17 @@ Rules (checked at startup by `validate_provider_class`):
 
 - `provider_type`, `config_model` and `capabilities` are required; `api_version` defaults to the current interface version.
 - `config_model` must subclass `DataProviderConfigBase`.
+- `collector_config_model` and `exporter_config_model` default to their respective base models; override them with
+  subclasses to validate provider-specific collector and exporter settings. Specify the same types in `DataProvider`'s
+  generic parameters.
 - `capabilities` must not be empty. Declare `COLLECT` only if you override `collect()`, and `EXPORT` only if you override `export()`.
 - `provider_type` must be unique across all loaded plugins and equal to the entry point name.
+
+Collector calls run concurrently, including calls to the same provider instance. Providers must handle concurrent calls
+and implement their own retries. Collection waits for all calls to finish, but fails as a whole if any call fails.
+Exporter calls also run concurrently and are awaited before failures are reported. Export operations are not
+transactional: successful writes are not rolled back if another export fails. An omitted or empty collector `source`
+or exporter `target` defaults to the respective configuration's name.
 
 You can use the same check in your plugin's own tests:
 

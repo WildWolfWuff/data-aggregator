@@ -40,20 +40,26 @@ type DataProviderRef = str | DataProviderRefConfig
 """Data provider reference type alias."""
 
 
+def resolve_provider_ref(ref: DataProviderRef) -> DataProviderRefConfig:
+  if isinstance(ref, str):
+    if m := AGGREGATOR_PROVIDER_REF_REGEX.match(ref):
+      return DataProviderRefConfig(**m.groupdict())
+    raise ValueError("Invalid provider string format, expected 'type:name'")
+  return ref
+
+
 class DataCoreConfig(BaseModel):
   provider: Annotated[
     DataProviderRef,
     Field(description="The reference to the data provider"),
   ]
 
+  def get_provider_ref(self) -> DataProviderRefConfig:
+    return resolve_provider_ref(self.provider)
+
   @field_validator("provider")
   def validate_provider(cls, v: DataProviderRef) -> DataProviderRefConfig:
-    if isinstance(v, str):
-      if m := AGGREGATOR_PROVIDER_REF_REGEX.match(v):
-        g = m.groupdict()
-        return DataProviderRefConfig(**g)
-      raise ValueError("Invalid provider string format, expected 'type:name'")
-    return v
+    return resolve_provider_ref(v)
 
 
 class DataCollectorConfigBase(DataCoreConfig):

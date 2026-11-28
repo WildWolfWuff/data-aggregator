@@ -18,10 +18,10 @@ class Both(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  async def collect(self, collector):
+  async def collect(self, name, collector):
     return [1]
 
-  async def export(self, data, exporter):
+  async def export(self, data, name, exporter):
     return None
 
 
@@ -30,7 +30,7 @@ class CollectOnly(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT})
 
-  async def collect(self, collector):
+  async def collect(self, name, collector):
     return [1]
 
 
@@ -75,6 +75,16 @@ def test_bad_config_model() -> None:
   assert any("config_model" in e for e in validate_provider_class(Bad))
 
 
+def test_bad_operation_config_models() -> None:
+  class Bad(CollectOnly):
+    collector_config_model = dict  # ty: ignore[invalid-assignment]
+    exporter_config_model = dict  # ty: ignore[invalid-assignment]
+
+  errors = validate_provider_class(Bad)
+  assert any("collector_config_model" in error for error in errors)
+  assert any("exporter_config_model" in error for error in errors)
+
+
 def test_empty_capabilities() -> None:
   class NoCaps(CollectOnly):
     provider_type = "nocaps"
@@ -103,6 +113,6 @@ def test_overridden_but_not_declared() -> None:
 async def test_default_methods_raise() -> None:
   provider = CollectOnly("n", Cfg())
   with pytest.raises(NotImplementedError):
-    await provider.export(None, DataExporterConfigBase(provider="a:b"))
-  assert await provider.collect(DataCollectorConfigBase(provider="a:b")) == [1]
+    await provider.export(None, "out", DataExporterConfigBase(provider="a:b"))
+  assert await provider.collect("source", DataCollectorConfigBase(provider="a:b")) == [1]
   await provider.close()

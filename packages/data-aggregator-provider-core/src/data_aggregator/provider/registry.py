@@ -24,9 +24,9 @@ class ProviderRegistry:
   """Discovers provider plugins and resolves provider references. Any problem aborts with PluginLoadError."""
 
   def __init__(self) -> None:
-    self.classes: dict[str, type[DataProvider]] = {}
+    self.classes: dict[str, type[DataProvider[Any, Any, Any]]] = {}
     self.sources: dict[str, str] = {}
-    self.providers: dict[tuple[ProviderType, ProviderName], DataProvider] = {}
+    self.providers: dict[tuple[ProviderType, ProviderName], DataProvider[Any, Any, Any]] = {}
 
   @classmethod
   def load(cls, plugins: PluginsConfig) -> ProviderRegistry:
@@ -64,7 +64,9 @@ class ProviderRegistry:
     self.classes[provider_cls.provider_type] = provider_cls
     self.sources[provider_cls.provider_type] = source
 
-  def resolve(self, config: AggregatorProviderConfig) -> dict[tuple[ProviderType, ProviderName], DataProvider]:
+  def resolve(
+    self, config: AggregatorProviderConfig
+  ) -> dict[tuple[ProviderType, ProviderName], DataProvider[Any, Any, Any]]:
     """Validate provider configs and collector/exporter references, then instantiate used providers."""
     errors: list[str] = []
     for ptype, named in config.providers.items():
