@@ -20,7 +20,11 @@ class Capability(StrEnum):
   EXPORT = "export"
 
 
-class DataProvider(ABC):
+class DataProvider[
+  TConfig: DataProviderConfigBase = DataProviderConfigBase,
+  TCollector: DataCollectorConfigBase = DataCollectorConfigBase,
+  TExporter: DataExporterConfigBase = DataExporterConfigBase,
+](ABC):
   """Base class for data provider plugins.
 
   Subclasses declare ``provider_type``, ``config_model``, ``api_version`` and ``capabilities``
@@ -29,21 +33,30 @@ class DataProvider(ABC):
 
   provider_type: ClassVar[str]
   config_model: ClassVar[type[DataProviderConfigBase]]
+  collector_config_model: ClassVar[type[DataCollectorConfigBase]] = DataCollectorConfigBase
+  exporter_config_model: ClassVar[type[DataExporterConfigBase]] = DataExporterConfigBase
   api_version: ClassVar[int] = PROVIDER_API_VERSION
   capabilities: ClassVar[frozenset[Capability]]
 
-  def __init__(self, name: str, config: DataProviderConfigBase) -> None:
+  def __init__(self, name: str, config: TConfig) -> None:
     self.name = name
     self.config = config
 
-  async def collect(self, collector: DataCollectorConfigBase) -> Any:
+  def validate_collector_config(self, config: object) -> TCollector:
+    return self.collector_config_model.model_validate(config)  # ty: ignore[invalid-return-type]
+
+  def validate_exporter_config(self, config: object) -> TExporter:
+    return self.exporter_config_model.model_validate(config)  # ty: ignore[invalid-return-type]
+
+  async def collect(self, name: str, collector: TCollector) -> Any:
     raise NotImplementedError(f"Provider '{self.provider_type}' cannot collect")
 
-  async def export(self, data: Any, exporter: DataExporterConfigBase) -> None:
+  async def export(self, data: Any, name: str, exporter: TExporter) -> None:
     raise NotImplementedError(f"Provider '{self.provider_type}' cannot export")
 
-  async def close(self) -> None:  # noqa: B027
+  async def close(self) -> None:
     """Release resources held by the provider."""
+    return None
 
 
 def validate_provider_class(cls: object) -> list[str]:
@@ -60,6 +73,13 @@ def validate_provider_class(cls: object) -> list[str]:
     errors.append(f"{cls.__name__}: api_version {cls.api_version} != supported {PROVIDER_API_VERSION}")
   if not (isinstance(cls.config_model, type) and issubclass(cls.config_model, DataProviderConfigBase)):
     errors.append(f"{cls.__name__}: config_model must subclass DataProviderConfigBase")
+  for attr, base in (
+    ("collector_config_model", DataCollectorConfigBase),
+    ("exporter_config_model", DataExporterConfigBase),
+  ):
+    model = getattr(cls, attr)
+    if not (isinstance(model, type) and issubclass(model, base)):
+      errors.append(f"{cls.__name__}: {attr} must subclass {base.__name__}")
   caps = cls.capabilities
   if not caps or not all(isinstance(c, Capability) for c in caps):
     errors.append(f"{cls.__name__}: capabilities must be a non-empty set of Capability")

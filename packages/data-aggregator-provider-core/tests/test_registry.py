@@ -20,10 +20,10 @@ class Both(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  async def collect(self, collector):
+  async def collect(self, name, collector):
     return [1]
 
-  async def export(self, data, exporter):
+  async def export(self, data, name, exporter):
     return None
 
 
@@ -32,7 +32,7 @@ class CollectOnly(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT})
 
-  async def collect(self, collector):
+  async def collect(self, name, collector):
     return [1]
 
 
@@ -55,7 +55,7 @@ def test_resolve_ok() -> None:
     exporters={"e": {"provider": "both:a"}},
   )
   providers = _registry(Both).resolve(cfg)
-  assert isinstance(providers[("both", "a")], Both)
+  assert isinstance(providers["both", "a"], Both)
 
 
 def test_resolve_invalid_config() -> None:
@@ -104,7 +104,7 @@ def test_load_import_path_registers_provider(tmp_path: Path) -> None:
         config_model = DataProviderConfigBase
         capabilities = frozenset({Capability.COLLECT})
 
-        async def collect(self, collector):
+        async def collect(self, name, collector):
           return 1
       """
     )
@@ -137,7 +137,7 @@ def _build_wheel(directory: Path, name: str = "wwplugin", entry_name: str | None
     "class P(DataProvider):\n"
     f"  provider_type = '{name}'\n  config_model = DataProviderConfigBase\n"
     "  capabilities = frozenset({Capability.COLLECT})\n"
-    "  async def collect(self, collector):\n    return 1\n"
+    "  async def collect(self, name, collector):\n    return 1\n"
   )
   with zipfile.ZipFile(wheel, "w") as z:
     z.writestr(f"{name}.py", code)
