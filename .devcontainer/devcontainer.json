@@ -37,7 +37,8 @@
         "rpdswtk.vsmqtt",
         "oderwat.indent-rainbow",
         "ReprEng.csv",
-        "EditorConfig.EditorConfig"
+        "EditorConfig.EditorConfig",
+        "GitHub.vscode-github-actions"
       ],
       "settings": {
         "editor.formatOnSave": true,
