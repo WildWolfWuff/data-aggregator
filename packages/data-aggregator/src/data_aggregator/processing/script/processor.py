@@ -9,7 +9,7 @@ Scripts are statically validated and run with restricted builtins, which is defe
 import asyncio
 import inspect
 
-import pandas as pd
+from polars import DataFrame
 
 from .config import ScriptDataProcessorConfig
 from .errors import ScriptExecutionError
@@ -18,9 +18,9 @@ from .validation import PROCESS_FUNCTION_NAME
 
 
 async def process_data(
-  data: dict[str, pd.DataFrame],
+  data: dict[str, DataFrame],
   config: ScriptDataProcessorConfig,
-) -> pd.DataFrame:
+) -> DataFrame:
   aggregate_data_func = await load_aggregate_data_script(config)
 
   try:
@@ -31,6 +31,6 @@ async def process_data(
     )
   except Exception as e:
     raise ScriptExecutionError(f"script failed: {type(e).__name__}: {e}") from e
-  if not isinstance(result, pd.DataFrame):
+  if not isinstance(result, DataFrame):
     raise ScriptExecutionError(f"'{PROCESS_FUNCTION_NAME}' must return a DataFrame, got {type(result).__name__}")
   return result

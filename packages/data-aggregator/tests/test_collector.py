@@ -1,7 +1,7 @@
 import asyncio
 
-import pandas as pd
 import pytest
+from polars import DataFrame
 from pydantic import ValidationError
 
 from data_aggregator._collector import collect
@@ -37,7 +37,7 @@ class ExampleProvider(DataProvider[ProviderConfig, CollectorConfig]):
     self.calls.append(collector.source)
     self.started.set()
     await self.release.wait()
-    return pd.DataFrame({"source": [collector.source], "value": [self.config.value * collector.multiplier]})
+    return DataFrame({"source": [collector.source], "value": [self.config.value * collector.multiplier]})
 
 
 def make_config(**overrides):
@@ -74,8 +74,8 @@ async def test_collect_runs_providers_concurrently_and_defaults_source():
   assert list(data) == ["first", "second"]
   assert first.names == ["first"]
   assert second.names == ["second"]
-  assert data["first"].to_dict("records") == [{"source": "first", "value": 3}]
-  assert data["second"].to_dict("records") == [{"source": "other", "value": 2}]
+  assert data["first"].to_dict(as_series=False) == {"source": ["first"], "value": [3]}
+  assert data["second"].to_dict(as_series=False) == {"source": ["other"], "value": [2]}
 
 
 @pytest.mark.asyncio
@@ -122,7 +122,7 @@ async def test_collect_accepts_collector_models():
   config = make_config(collectors={"first": DataCollectorConfigBase(provider="test:one", source="explicit")})
   registry = make_registry(config)
   registry.providers["test", "one"].release.set()
-  assert (await collect(config, registry))["first"]["source"].tolist() == ["explicit"]
+  assert (await collect(config, registry))["first"]["source"].to_list() == ["explicit"]
 
 
 @pytest.mark.asyncio
@@ -133,8 +133,8 @@ async def test_collectors_can_share_a_provider():
   provider.release.set()
   data = await collect(config, registry)
   assert provider.calls == ["first", "second"]
-  assert data["first"]["source"].tolist() == ["first"]
-  assert data["second"]["source"].tolist() == ["second"]
+  assert data["first"]["source"].to_list() == ["first"]
+  assert data["second"]["source"].to_list() == ["second"]
 
 
 @pytest.mark.asyncio

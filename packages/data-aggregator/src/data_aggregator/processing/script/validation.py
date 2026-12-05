@@ -12,7 +12,7 @@ DENIED_MODULES: frozenset[str] = frozenset({
 })  # fmt: skip
 
 DEFAULT_ALLOWED_MODULES: frozenset[str] = frozenset({
-  "pandas", "numpy", "math", "re", "datetime", "json", "typing", "collections", "itertools",
+  "polars", "numpy", "math", "re", "datetime", "json", "typing", "collections", "itertools",
   "functools", "decimal", "statistics", "string", "operator", "dataclasses", "enum", "__future__",
 })  # fmt: skip
 
