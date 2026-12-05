@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from pandas import DataFrame
+from polars import DataFrame
 from pydantic import BaseModel
 
 from data_aggregator.provider.config import AggregatorProviderConfig, DataCoreConfig, DataProviderRefConfig

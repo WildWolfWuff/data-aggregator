@@ -22,7 +22,7 @@ A plugin is a normal Python package that provides one `DataProvider` subclass an
 
 ```python
 # my_plugin/provider.py
-import pandas as pd
+from polars import DataFrame, read_csv
 
 from data_aggregator.provider import Capability, DataProvider
 from data_aggregator.provider.config import (
@@ -53,11 +53,11 @@ class CsvProvider(DataProvider[CsvConfig, CsvCollectorConfig, CsvExporterConfig]
   exporter_config_model = CsvExporterConfig
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  async def collect(self, name: str, collector: CsvCollectorConfig) -> pd.DataFrame:
-    return pd.read_csv(f"{self.config.directory}/{collector.source}", encoding=collector.encoding)
+  async def collect(self, name: str, collector: CsvCollectorConfig) -> DataFrame:
+    return read_csv(f"{self.config.directory}/{collector.source}", encoding=collector.encoding)
 
-  async def export(self, data: pd.DataFrame, name: str, exporter: CsvExporterConfig) -> None:
-    data.to_csv(f"{self.config.directory}/{exporter.target}", index=exporter.index)
+  async def export(self, data: DataFrame, name: str, exporter: CsvExporterConfig) -> None:
+    data.write_csv(f"{self.config.directory}/{exporter.target}", index=exporter.index)
 
   async def close(self) -> None:
     """Optional: release connections, file handles, ..."""
@@ -97,7 +97,7 @@ def test_contract():
 [project]
 name = "my-plugin"
 version = "1.0.0"
-dependencies = ["data-aggregator-provider-core", "pandas"]
+dependencies = ["data-aggregator-provider-core", "polars"]
 
 [project.entry-points."data_aggregator.providers"]
 csv = "my_plugin.provider:CsvProvider"   # name must equal provider_type

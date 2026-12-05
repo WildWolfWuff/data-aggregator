@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx2
-import pandas as pd
+from polars import DataFrame
 from pydantic import FilePath, HttpUrl
 
 from .auth import build_request_auth
@@ -138,7 +138,7 @@ def _build_namespace(allowed_modules: frozenset[str]) -> dict[str, Any]:
   return {"__builtins__": safe, "__name__": "aggregator_script"}
 
 
-def _compile_process(source: str, config: ScriptDataProcessorConfig) -> Callable[[dict[str, pd.DataFrame]], Any]:
+def _compile_process(source: str, config: ScriptDataProcessorConfig) -> Callable[[dict[str, DataFrame]], Any]:
   tree = validate_script(source, config.allowed_modules)
   namespace = _build_namespace(config.allowed_modules)
   try:
@@ -148,7 +148,7 @@ def _compile_process(source: str, config: ScriptDataProcessorConfig) -> Callable
   return namespace[PROCESS_FUNCTION_NAME]
 
 
-type AggregateDataFunc = Callable[[dict[str, pd.DataFrame]], Any]
+type AggregateDataFunc = Callable[[dict[str, DataFrame]], Any]
 
 
 async def load_aggregate_data_script(

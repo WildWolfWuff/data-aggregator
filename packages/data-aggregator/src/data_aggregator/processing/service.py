@@ -2,7 +2,7 @@ from collections.abc import Callable
 from types import CoroutineType
 from typing import Any
 
-from pandas import DataFrame
+from polars import DataFrame
 
 from .config import AggregatorDataProcessingConfig
 from .script.config import ScriptDataProcessorConfig

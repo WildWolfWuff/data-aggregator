@@ -1,5 +1,5 @@
-import pandas as pd
 import pytest
+from polars import DataFrame
 
 from data_aggregator.processing.script import (
   ScriptDataProcessorConfig,
@@ -9,39 +9,48 @@ from data_aggregator.processing.script import (
 )
 
 SCRIPT = """
-import pandas as pd
+import polars as pl
 
 def aggregate_data(data):
-  return pd.concat(data.values(), ignore_index=True)
+  return pl.concat(data.values())
 """
 
-DATA = {"a": pd.DataFrame({"x": [1]}), "b": pd.DataFrame({"x": [2]})}
+DATA = {"a": DataFrame({"x": [1]}), "b": DataFrame({"x": [2]})}
 
 
 @pytest.mark.asyncio
 async def test_process_sync_content() -> None:
   result = await process_data(DATA, ScriptDataProcessorConfig(content=SCRIPT))
-  assert result["x"].tolist() == [1, 2]
+  assert result["x"].to_list() == [1, 2]
 
 
 @pytest.mark.asyncio
 async def test_process_async_content() -> None:
-  script = "async def aggregate_data(data):\n  return data['a']\n"
+  script = """
+async def aggregate_data(data):
+  return data['a']
+"""
   result = await process_data(DATA, ScriptDataProcessorConfig(content=script))
-  assert result["x"].tolist() == [1]
+  assert result["x"].to_list() == [1]
 
 
 @pytest.mark.asyncio
-async def test_script_mutates_input_frames() -> None:
-  data = {"a": pd.DataFrame({"x": [1]}), "b": pd.DataFrame({"x": [2]})}
-  script = "def aggregate_data(data):\n  data['a']['x'] = 99\n  return data['a']\n"
-  await process_data(data, ScriptDataProcessorConfig(content=script))
-  assert data["a"]["x"].tolist() == [99]
+async def test_script_can_mutate_input_frames() -> None:
+  script: str = """import polars as pl
+def aggregate_data(data):
+    data['a'] = data['a'].with_columns(x=pl.lit(99))
+    return data['a']
+"""
+
+  data: dict[str, DataFrame] = {"a": DataFrame({"x": [1]}), "b": DataFrame({"x": [2]})}
+  result: DataFrame = await process_data(data, ScriptDataProcessorConfig(content=script))
+  assert data["a"]["x"].to_list() == [99]
+  assert result["x"].to_list() == [99]
 
 
 @pytest.mark.asyncio
 async def test_runtime_import_guard() -> None:
-  script = "import pandas\ndef aggregate_data(d):\n  import os\n  return d\n"
+  script = "import polars\ndef aggregate_data(d):\n  import os\n  return d\n"
   with pytest.raises(ScriptValidationError):
     await process_data(DATA, ScriptDataProcessorConfig(content=script))
 
