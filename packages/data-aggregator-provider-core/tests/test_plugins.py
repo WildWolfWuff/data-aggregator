@@ -15,6 +15,8 @@ from data_aggregator.provider.plugins import (
   install_plugins,
 )
 
+EXPECTED_PLUGIN_VALUE = 2
+
 
 def _build_wheel(directory: Path) -> Path:
   wheel = directory / "wwplugin-1.0-py3-none-any.whl"
@@ -63,7 +65,7 @@ def test_install_wheel_and_skip_when_unchanged(tmp_path: Path) -> None:
 
 def test_install_failure_raises(tmp_path: Path) -> None:
   cfg = PluginsConfig(
-    packages=[str(tmp_path / "missing-1.0-py3-none-any.whl")], install_dir=tmp_path / "s", no_index=True
+    packages=[str(tmp_path / "missing-1.0-py3-none-any.whl")], install_dir=tmp_path / "s", no_index=True,
   )
   with pytest.raises(PluginLoadError, match="installation failed"):
     install_plugins(cfg)
@@ -82,7 +84,7 @@ def test_add_plugin_paths(tmp_path: Path) -> None:
     assert str(install_dir) in sys.path
     import my_custom_test_plugin  # ty: ignore[unresolved-import]
 
-    assert my_custom_test_plugin.VALUE == 2
+    assert my_custom_test_plugin.VALUE == EXPECTED_PLUGIN_VALUE
   finally:
     sys.path[:] = before
     sys.modules.pop("my_custom_test_plugin", None)

@@ -43,10 +43,70 @@ target-version = "py314"
 src = ["packages/*/src", "packages/*/tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
-ignore = ["E111", "E116"]
+preview = true
+select = [
+  "E",
+  "F",
+  "I",
+  "B",
+  "UP",
+  "SIM",
+  "RUF",
+  "ANN",
+  "ASYNC",
+  "S",
+  "BLE",
+  "FBT",
+  "A",
+  "COM",
+  "C",
+  "TD",
+  "EM",
+  "EXE",
+  "FIX",
+  "FA",
+  "INT",
+  "ISC",
+  "LOG",
+  "G",
+  "PIE",
+  "T",
+  "PYI",
+  "PT",
+  "Q",
+  "RET",
+  "SLOT",
+  "TID",
+  "ARG",
+  "PTH",
+  "I",
+  "N",
+  "PERF",
+  "W",
+  "DOC",
+  "D",
+  "PLC",
+  "PLE",
+  "PLR",
+  "PLW",
+  "UP",
+  "FURB",
+  "TRY"
+]
+
+ignore = [
+  "E111",
+  "E116",
+  "FIX002",
+  "D203",
+  "D213",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "E111", "E116"]
+"**/tests/**" = ["S101", "E111", "E116","EM","D","ARG","ANN","PLC","ASYNC"]
 
 [tool.ty.environment]
 python-version = "3.14"

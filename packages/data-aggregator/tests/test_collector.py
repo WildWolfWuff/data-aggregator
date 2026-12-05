@@ -1,4 +1,5 @@
 import asyncio
+from typing import Never
 
 import pytest
 from polars import DataFrame
@@ -25,7 +26,7 @@ class ExampleProvider(DataProvider[ProviderConfig, CollectorConfig]):
   collector_config_model = CollectorConfig
   capabilities = frozenset({Capability.COLLECT})
 
-  def __init__(self, name, config):
+  def __init__(self, name, config) -> None:
     super().__init__(name, config)
     self.calls = []
     self.names = []
@@ -42,7 +43,7 @@ class ExampleProvider(DataProvider[ProviderConfig, CollectorConfig]):
 
 def make_config(**overrides):
   return AggregatorProviderConfig.model_validate(
-    {"providers": {"test": {"one": {"value": 1}, "two": {"value": 2}}}, "collectors": {}, "exporters": {}, **overrides}
+    {"providers": {"test": {"one": {"value": 1}, "two": {"value": 2}}}, "collectors": {}, "exporters": {}, **overrides},
   )
 
 
@@ -54,12 +55,12 @@ def make_registry(config):
 
 
 @pytest.mark.asyncio
-async def test_collect_runs_providers_concurrently_and_defaults_source():
+async def test_collect_runs_providers_concurrently_and_defaults_source() -> None:
   config = make_config(
     collectors={
       "first": {"provider": "test:one", "multiplier": 3},
       "second": {"provider": "test:two", "source": "other"},
-    }
+    },
   )
   registry = make_registry(config)
   first = registry.providers["test", "one"]
@@ -79,15 +80,16 @@ async def test_collect_runs_providers_concurrently_and_defaults_source():
 
 
 @pytest.mark.asyncio
-async def test_collect_waits_for_all_and_does_not_retry_on_failure():
+async def test_collect_waits_for_all_and_does_not_retry_on_failure() -> None:
   config = make_config(collectors={"first": {"provider": "test:one"}, "second": {"provider": "test:two"}})
   registry = make_registry(config)
   first = registry.providers["test", "one"]
   second = registry.providers["test", "two"]
   calls = []
 
-  async def fail(name, collector):
+  async def fail(name, collector) -> Never:
     calls.append(collector.source)
+    await asyncio.sleep(5)
     raise ValueError("failed")
 
   first.collect = fail
@@ -106,19 +108,19 @@ async def test_collect_waits_for_all_and_does_not_retry_on_failure():
 
 
 @pytest.mark.asyncio
-async def test_collect_empty():
+async def test_collect_empty() -> None:
   config = make_config(providers={})
   assert await collect(config, make_registry(config)) == {}
 
 
-def test_provider_config_is_validated_during_resolution():
+def test_provider_config_is_validated_during_resolution() -> None:
   config = make_config(providers={"test": {"one": {}}}, collectors={"first": {"provider": "test:one"}})
   with pytest.raises(PluginLoadError, match="invalid config"):
     make_registry(config)
 
 
 @pytest.mark.asyncio
-async def test_collect_accepts_collector_models():
+async def test_collect_accepts_collector_models() -> None:
   config = make_config(collectors={"first": DataCollectorConfigBase(provider="test:one", source="explicit")})
   registry = make_registry(config)
   registry.providers["test", "one"].release.set()
@@ -126,7 +128,7 @@ async def test_collect_accepts_collector_models():
 
 
 @pytest.mark.asyncio
-async def test_collectors_can_share_a_provider():
+async def test_collectors_can_share_a_provider() -> None:
   config = make_config(collectors={"first": {"provider": "test:one"}, "second": {"provider": "test:one"}})
   registry = make_registry(config)
   provider = registry.providers["test", "one"]
@@ -138,9 +140,9 @@ async def test_collectors_can_share_a_provider():
 
 
 @pytest.mark.asyncio
-async def test_invalid_collector_prevents_all_provider_calls():
+async def test_invalid_collector_prevents_all_provider_calls() -> None:
   config = make_config(
-    collectors={"first": {"provider": "test:one"}, "second": {"provider": "test:two", "multiplier": "invalid"}}
+    collectors={"first": {"provider": "test:one"}, "second": {"provider": "test:two", "multiplier": "invalid"}},
   )
   registry = make_registry(config)
   with pytest.raises(ValidationError):

@@ -1,3 +1,5 @@
+"""Configuration models and type aliases for data providers."""
+
 import re
 from pathlib import Path
 from typing import Annotated
@@ -17,12 +19,10 @@ type ProviderName = str
 class DataProviderConfigBase(BaseModel):
   """Base class for data provider configuration."""
 
-  pass
-
 
 class DataProviderRefConfig(BaseModel):
-  """
-  Configuration for a data provider reference.
+  """Configuration for a data provider reference.
+
   This can be used to reference a data provider by its type and name.
   """
 
@@ -41,24 +41,41 @@ type DataProviderRef = str | DataProviderRefConfig
 
 
 def resolve_provider_ref(ref: DataProviderRef) -> DataProviderRefConfig:
+  """Normalize a provider reference into its structured configuration.
+
+  Returns:
+    The provider type and name represented by ``ref``.
+
+  Raises:
+    ValueError: If a string reference does not use the ``type:name`` format.
+  """
   if isinstance(ref, str):
     if m := AGGREGATOR_PROVIDER_REF_REGEX.match(ref):
       return DataProviderRefConfig(**m.groupdict())
-    raise ValueError("Invalid provider string format, expected 'type:name'")
+    msg = "Invalid provider string format, expected 'type:name'"
+    raise ValueError(msg)
   return ref
 
 
 class DataCoreConfig(BaseModel):
+  """Base configuration containing a reference to a provider."""
+
   provider: Annotated[
     DataProviderRef,
     Field(description="The reference to the data provider"),
   ]
 
   def get_provider_ref(self) -> DataProviderRefConfig:
+    """Return the provider reference in structured form."""
     return resolve_provider_ref(self.provider)
 
   @field_validator("provider")
-  def validate_provider(cls, v: DataProviderRef) -> DataProviderRefConfig:
+  def validate_provider(self, v: DataProviderRef) -> DataProviderRefConfig:  # ruff: ignore[no-self-use]
+    """Normalize provider references during model validation.
+
+    Returns:
+      The provider reference in structured form.
+    """
     return resolve_provider_ref(v)
 
 
@@ -107,21 +124,27 @@ class PluginSpec(BaseModel):
 
 
 class PluginsConfig(BaseModel):
+  """Settings for installing and discovering provider plugins."""
+
   packages: Annotated[list[PluginSpec], Field(default_factory=list, description="Plugins installed at startup")]
   install_dir: Annotated[
-    Path, Field(default=Path("/plugins/site-packages"), description="Target directory for installed plugins")
+    Path,
+    Field(default=Path("/plugins/site-packages"), description="Target directory for installed plugins"),
   ]
   plugin_dir: Annotated[
-    Path | None, Field(default=None, description="Additional directory with ready-to-use plugin packages")
+    Path | None,
+    Field(default=None, description="Additional directory with ready-to-use plugin packages"),
   ]
   index_url: Annotated[str | None, Field(default=None, description="Alternative package index")]
   no_index: Annotated[bool, Field(default=False, description="Do not use an index (offline installs)")]
   find_links: Annotated[list[str], Field(default_factory=list, description="Locations to search for wheels")]
   import_paths: Annotated[
-    list[str], Field(default_factory=list, description="Explicit 'module:Class' provider classes")
+    list[str],
+    Field(default_factory=list, description="Explicit 'module:Class' provider classes"),
   ]
   allowlist: Annotated[
-    list[str] | None, Field(default=None, description="If set, only these entry point names are loaded")
+    list[str] | None,
+    Field(default=None, description="If set, only these entry point names are loaded"),
   ]
 
   @field_validator("packages", mode="before")
@@ -133,6 +156,8 @@ class PluginsConfig(BaseModel):
 
 
 class AggregatorProviderConfig(BaseModel):
+  """Provider, collector, exporter, and plugin configuration for the aggregator."""
+
   providers: Annotated[
     AggregatorProviderConfiguration,
     Field(description="The providers configuration"),

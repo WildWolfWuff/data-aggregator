@@ -10,6 +10,8 @@ from data_aggregator.provider.core import Capability, DataProvider
 from data_aggregator.provider.plugins import PluginLoadError
 from data_aggregator.provider.registry import ProviderRegistry, _import_path
 
+EXPECTED_PROVIDER_RESOLUTION_ERRORS = 2
+
 
 class Cfg(DataProviderConfigBase):
   url: str
@@ -20,10 +22,10 @@ class Both(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  async def collect(self, name, collector):
+  async def collect(self, name, collector):  # ruff: ignore[no-self-use]
     return [1]
 
-  async def export(self, data, name, exporter):
+  async def export(self, data, name, exporter):  # ruff: ignore[no-self-use]
     return None
 
 
@@ -32,7 +34,7 @@ class CollectOnly(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT})
 
-  async def collect(self, name, collector):
+  async def collect(self, name, collector):  # ruff: ignore[no-self-use]
     return [1]
 
 
@@ -76,7 +78,7 @@ def test_resolve_unknown_reference_and_capability_collects_all_errors() -> None:
   )
   with pytest.raises(PluginLoadError) as e:
     _registry(CollectOnly).resolve(cfg)
-  assert len(e.value.errors) == 2
+  assert len(e.value.errors) == EXPECTED_PROVIDER_RESOLUTION_ERRORS
   assert any("cannot export" in m for m in e.value.errors)
   assert any("unknown provider" in m for m in e.value.errors)
 
@@ -106,8 +108,8 @@ def test_load_import_path_registers_provider(tmp_path: Path) -> None:
 
         async def collect(self, name, collector):
           return 1
-      """
-    )
+      """,
+    ),
   )
   sys.path.insert(0, str(tmp_path))
   try:
