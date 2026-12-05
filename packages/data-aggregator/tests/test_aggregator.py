@@ -6,7 +6,7 @@ from data_aggregator import aggregator
 
 
 @pytest.mark.asyncio
-async def test_execute_aggregator_passes_collected_data_to_processing(monkeypatch):
+async def test_execute_aggregator_passes_collected_data_to_processing(monkeypatch) -> None:
   settings = Mock(name="settings")
   registry = Mock(name="registry")
   data = {"source": object()}
@@ -28,7 +28,7 @@ async def test_execute_aggregator_passes_collected_data_to_processing(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_execute_aggregator_propagates_collection_failure(monkeypatch):
+async def test_execute_aggregator_propagates_collection_failure(monkeypatch) -> None:
   settings = Mock(name="settings")
   registry = Mock(name="registry")
   processor = AsyncMock()
@@ -43,7 +43,7 @@ async def test_execute_aggregator_propagates_collection_failure(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_execute_aggregator_propagates_export_validation_failure(monkeypatch):
+async def test_execute_aggregator_propagates_export_validation_failure(monkeypatch) -> None:
   settings = Mock(name="settings")
   registry = Mock(name="registry")
   monkeypatch.setattr(aggregator, "AggregatorSettings", Mock(return_value=settings))
