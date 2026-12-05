@@ -81,7 +81,7 @@ source files:
 - `packages/data-aggregator-provider-file/`: local file data provider
 
 additional files:
-- `.github/workflows/`: CI/CD pipelines (TODO: add CI/CD pipelines)
+- `.github/workflows/`: pull request checks for linting, type checking and tests
 - `docs/`: documentation (TODO: add documentation)
 - `.devcontainer/`: development container configuration (TODO: add dev container support)
 
