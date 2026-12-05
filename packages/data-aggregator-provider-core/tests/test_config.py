@@ -38,6 +38,6 @@ def test_exporter_requires_provider() -> None:
 
 def test_aggregator_provider_config() -> None:
   cfg = AggregatorProviderConfig.model_validate(
-    {"providers": {"a": {"b": {"x": 1}}}, "collectors": {}, "exporters": {}, "plugins": {}}
+    {"providers": {"a": {"b": {"x": 1}}}, "collectors": {}, "exporters": {}, "plugins": {}},
   )
   assert cfg.providers["a"]["b"] == {"x": 1}
