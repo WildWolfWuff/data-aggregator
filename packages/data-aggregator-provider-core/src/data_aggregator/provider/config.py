@@ -70,7 +70,8 @@ class DataCoreConfig(BaseModel):
     return resolve_provider_ref(self.provider)
 
   @field_validator("provider")
-  def validate_provider(self, v: DataProviderRef) -> DataProviderRefConfig:  # ruff: ignore[no-self-use]
+  @classmethod
+  def validate_provider(cls, v: DataProviderRef) -> DataProviderRefConfig:
     """Normalize provider references during model validation.
 
     Returns:
