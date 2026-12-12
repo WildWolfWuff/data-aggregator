@@ -14,6 +14,7 @@ members = [
     "data-aggregator-cli",
     "data-aggregator-core",
     "data-aggregator-provider-core",
+    "data-aggregator-provider-local",
 ]
 
 [[package]]
@@ -28,6 +29,7 @@ dev = [
     { name = "data-aggregator-cli" },
     { name = "data-aggregator-core" },
     { name = "data-aggregator-provider-core" },
+    { name = "data-aggregator-provider-local" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -45,6 +47,7 @@ dev = [
     { name = "data-aggregator-cli", editable = "packages/data-aggregator-cli" },
     { name = "data-aggregator-core", editable = "packages/data-aggregator-core" },
     { name = "data-aggregator-provider-core", editable = "packages/data-aggregator-provider-core" },
+    { name = "data-aggregator-provider-local", editable = "packages/data-aggregator-provider-local" },
     { name = "pre-commit", specifier = ">=4.0.0" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", specifier = ">=1.4.1" },
@@ -240,6 +243,17 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.1" },
     { name = "pydantic-settings", extras = ["toml", "yaml"], specifier = ">=2.16.0" },
 ]
+
+[[package]]
+name = "data-aggregator-provider-local"
+version = "0.1.0"
+source = { editable = "packages/data-aggregator-provider-local" }
+dependencies = [
+    { name = "data-aggregator-provider-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "data-aggregator-provider-core", editable = "packages/data-aggregator-provider-core" }]
 
 [[package]]
 name = "distlib"
