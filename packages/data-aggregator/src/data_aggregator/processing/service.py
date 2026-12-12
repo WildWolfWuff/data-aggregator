@@ -1,9 +1,5 @@
 """Dispatch data processing to the configured processor."""
 
-from collections.abc import Callable
-from types import CoroutineType
-from typing import Any
-
 from polars import DataFrame
 
 from .config import AggregatorDataProcessingConfig
@@ -23,9 +19,7 @@ async def execute_data_processing(
   Raises:
     ValueError: If the processing configuration type is unsupported.
   """
-  processing_func: (
-    Callable[[dict[str, DataFrame], ScriptDataProcessorConfig], CoroutineType[Any, Any, DataFrame]] | None
-  ) = None
+  processing_func: ProcessingFunc | None = None
   if isinstance(processing_config.processing, ScriptDataProcessorConfig):
     processing_func = process_data
 
