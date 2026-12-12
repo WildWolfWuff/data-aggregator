@@ -2,7 +2,7 @@
 
 from polars import DataFrame
 
-from .config import AggregatorDataProcessingConfig
+from .config import AggregatorDataProcessingConfig, ProcessingFunc
 from .script.config import ScriptDataProcessorConfig
 from .script.processor import process_data
 
