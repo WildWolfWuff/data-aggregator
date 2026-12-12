@@ -1,3 +1,5 @@
+"""Authentication helpers for loading remote processing scripts."""
+
 import httpx2
 
 from .config import BasicAuthConfig, TokenAuthConfig

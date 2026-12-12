@@ -1,10 +1,12 @@
+"""Plugin installation, errors, and import-path setup."""
+
 import hashlib
 import importlib
 import importlib.metadata
 import json
 import shutil
 import site
-import subprocess
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import tempfile
 from pathlib import Path
@@ -23,18 +25,23 @@ class PluginLoadError(ProviderError):
   """Raised when plugins cannot be installed, loaded or validated."""
 
   def __init__(self, errors: list[str]) -> None:
+    """Create an error containing the plugin loading failures."""
     self.errors = errors
     super().__init__("Plugin loading failed:\n" + "\n".join(f"- {e}" for e in errors))
 
 
 def _core_constraints() -> str:
-  """Pin the running aggregator packages so plugins cannot replace them."""
+  """Pin running aggregator packages so plugins cannot replace them.
+
+  Returns:
+    A newline-delimited set of package version constraints.
+  """
   lines = sorted(
     {
       f"{d.metadata['Name']}=={d.version}"
       for d in importlib.metadata.distributions()
       if (d.metadata["Name"] or "").lower().startswith(PROTECTED_PREFIX)
-    }
+    },
   )
   return "\n".join(lines) + "\n"
 
@@ -47,12 +54,16 @@ def _fingerprint(config: PluginsConfig) -> str:
         _core_constraints(),
       ],
       sort_keys=True,
-    ).encode()
+    ).encode(),
   ).hexdigest()
 
 
 def install_plugins(config: PluginsConfig) -> None:
-  """Install the configured packages into ``install_dir``; raises PluginLoadError on failure."""
+  """Install configured packages into ``install_dir``.
+
+  Raises:
+    PluginLoadError: If the package installer fails.
+  """
   if not config.packages:
     return
   target = config.install_dir
@@ -66,7 +77,7 @@ def install_plugins(config: PluginsConfig) -> None:
     requirements = Path(tmp) / "requirements.txt"
     constraints = Path(tmp) / "constraints.txt"
     requirements.write_text(
-      "".join(f"{p.name}" + (f" --hash=sha256:{p.sha256}" if p.sha256 else "") + "\n" for p in config.packages)
+      "".join(f"{p.name}" + (f" --hash=sha256:{p.sha256}" if p.sha256 else "") + "\n" for p in config.packages),
     )
     constraints.write_text(_core_constraints())
     base = [installer, "pip"] if installer else [sys.executable, "-m", "pip"]
@@ -82,7 +93,7 @@ def install_plugins(config: PluginsConfig) -> None:
     for link in config.find_links:
       cmd += ["--find-links", link]
     target.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False, shell=False)  # ruff: ignore[subprocess-without-shell-equals-true]
   if result.returncode != 0:
     raise PluginLoadError([f"Plugin installation failed:\n{result.stdout}\n{result.stderr}".strip()])
   marker.write_text(json.dumps({"fingerprint": fingerprint}))

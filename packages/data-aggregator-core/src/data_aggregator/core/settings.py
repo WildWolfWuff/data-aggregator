@@ -1,3 +1,5 @@
+"""Configuration models and settings sources for data aggregators."""
+
 import re
 from collections.abc import Generator, Sequence
 from os import environ
@@ -34,6 +36,7 @@ def build_config_file_names(file_extension: str, test_aggregator_name: str = "")
 
   Yields:
       Path: The possible config file paths.
+
   """
   aggregator_name = environ.get("AGGREGATOR_NAME", test_aggregator_name)
   aggregator_name = aggregator_name.replace(r"\.?aggregator", "") if aggregator_name else aggregator_name
@@ -49,19 +52,21 @@ def build_config_file_names(file_extension: str, test_aggregator_name: str = "")
 
 
 POSIBLE_CONFIG_FILE_NAMES_YAML: Sequence[Path] = list(build_config_file_names("yaml")) + list(
-  build_config_file_names("yml")
+  build_config_file_names("yml"),
 )
 POSIBLE_CONFIG_FILE_NAMES_JSON: Sequence[Path] = list(build_config_file_names("json"))
 POSIBLE_CONFIG_FILE_NAMES_TOML: Sequence[Path] = list(build_config_file_names("toml"))
 
 AGGREGATOR_NAME_REGEX = re.compile(r"^(?P<name>(?:(?:\w+\.)*(?:\w+)))$")
 """
-Regular expression to match an aggregator name in the format 'namespace.name'. 
+Regular expression to match an aggregator name in the format 'namespace.name'.
 Use . to create namespace hierarchy.
 """
 
 
 class AggregatorSettingsBase(BaseSettings):
+  """Base settings model with environment, CLI, and file configuration sources."""
+
   model_config = SettingsConfigDict(**DEFAULT_SETTINGS_CONFIG)
 
   @classmethod
@@ -73,6 +78,18 @@ class AggregatorSettingsBase(BaseSettings):
     dotenv_settings: PydanticBaseSettingsSource,
     file_secret_settings: PydanticBaseSettingsSource,
   ) -> tuple[PydanticBaseSettingsSource, ...]:
+    """Customize the sources used to populate settings.
+
+    Args:
+      settings_cls: The settings model being configured.
+      init_settings: Values passed directly to the settings model.
+      env_settings: Values loaded from environment variables.
+      dotenv_settings: Values loaded from dotenv files.
+      file_secret_settings: Values loaded from secret files.
+
+    Returns:
+      The ordered settings sources.
+    """
     return (
       init_settings,
       env_settings,
@@ -91,13 +108,27 @@ class AggregatorSettingsBase(BaseSettings):
 
 
 class AggregatorConfig(BaseModel):
+  """Configuration shared by an aggregator instance."""
+
   name: Annotated[str, Field(description="The name of the aggregator")]
   description: Annotated[str, Field(default="", description="Description of the aggregator purpose")]
 
   @field_validator("name")
+  @classmethod
   def validate_name(cls, value: str) -> str:
-    """Validate the aggregator name against the expected format."""
+    """Validate the aggregator name against the expected format.
+
+    Args:
+        value: The aggregator name to validate.
+
+    Returns:
+        The validated aggregator name.
+
+    Raises:
+        ValueError: If the name does not match the expected format.
+    """
     m = AGGREGATOR_NAME_REGEX.match(value)
     if not m:
-      raise ValueError(f"Invalid aggregator name: {value}")
+      msg = f"Invalid aggregator name: {value}"
+      raise ValueError(msg)
     return str(m.group("name"))

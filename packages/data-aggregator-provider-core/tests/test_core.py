@@ -8,6 +8,8 @@ from data_aggregator.provider.core import (
   validate_provider_class,
 )
 
+EXPECTED_MISSING_PROVIDER_ATTRIBUTES = 3
+
 
 class Cfg(DataProviderConfigBase):
   url: str = ""
@@ -18,10 +20,10 @@ class Both(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT, Capability.EXPORT})
 
-  async def collect(self, name, collector):
+  async def collect(self, name, collector):  # ruff: ignore[no-self-use]
     return [1]
 
-  async def export(self, data, name, exporter):
+  async def export(self, data, name, exporter):  # ruff: ignore[no-self-use]
     return None
 
 
@@ -30,7 +32,7 @@ class CollectOnly(DataProvider):
   config_model = Cfg
   capabilities = frozenset({Capability.COLLECT})
 
-  async def collect(self, name, collector):
+  async def collect(self, name, collector):  # ruff: ignore[no-self-use]
     return [1]
 
 
@@ -44,8 +46,8 @@ def test_not_a_provider() -> None:
   assert (
     validate_provider_class(
       DataProvider(  # type: ignore[abstract]
-        "n", Cfg()
-      ).__class__
+        "n", Cfg(),
+      ).__class__,
     )
     != []
   )
@@ -56,7 +58,7 @@ def test_missing_attributes() -> None:
     pass
 
   errors = validate_provider_class(Empty)
-  assert len(errors) == 3
+  assert len(errors) == EXPECTED_MISSING_PROVIDER_ATTRIBUTES
 
 
 def test_api_version_mismatch() -> None:

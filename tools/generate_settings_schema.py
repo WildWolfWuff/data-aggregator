@@ -1,3 +1,5 @@
+"""Generate the settings schema without instantiating settings from command-line arguments."""
+
 import json
 from pathlib import Path
 
@@ -17,7 +19,6 @@ from data_aggregator.settings import AggregatorSettings
 @click.option("--indent", type=click.IntRange(min=0), default=2, show_default=True, help="JSON indentation.")
 def main(output: Path | None, indent: int) -> None:
   """Generate the JSON schema for AggregatorSettings."""
-  # Class-level call; instantiating would make pydantic-settings parse sys.argv.
   schema = json.dumps(AggregatorSettings.model_json_schema(), indent=indent) + "\n"
   if output is None:
     click.echo(schema, nl=False)

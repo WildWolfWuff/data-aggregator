@@ -1,6 +1,9 @@
+"""Load, validate, and compile configured processing scripts."""
+
 import asyncio
 import builtins
 from collections.abc import Callable
+from types import ModuleType
 from typing import Any
 
 import httpx2
@@ -69,17 +72,46 @@ _SAFE_BUILTIN_NAMES = [
 
 def _decode(raw: bytes, max_size: int) -> str:
   if len(raw) > max_size:
-    raise ScriptLoadError(f"script exceeds {max_size} bytes")
+    msg = f"script exceeds {max_size} bytes"
+    raise ScriptLoadError(msg)
   try:
     return raw.decode("utf-8")
   except UnicodeDecodeError as e:
-    raise ScriptLoadError("script is not valid UTF-8") from e
+    msg = "script is not valid UTF-8"
+    raise ScriptLoadError(msg) from e
 
 
 async def _load_script_from_content(content: str, max_size: int = 1_000_000) -> str:
   if not content.strip():
-    raise ScriptLoadError("script content is empty")
+    msg = "script content is empty"
+    raise ScriptLoadError(msg)
   return await asyncio.to_thread(_decode, content.encode(), max_size)
+
+
+async def _download_script(
+  source: HttpUrl,
+  config: ScriptDataProcessorConfig,
+  transport: httpx2.AsyncBaseTransport | None = None,
+) -> bytearray:
+  auth, headers = build_request_auth(config.auth)
+  async with (
+    httpx2.AsyncClient(
+      timeout=config.timeout,
+      follow_redirects=False,
+      transport=transport,
+      auth=auth,
+      headers=headers,
+    ) as client,
+    client.stream("GET", str(source)) as response,
+  ):
+    response.raise_for_status()
+    body = bytearray()
+    async for chunk in response.aiter_bytes():
+      body += chunk
+      if len(body) > config.max_size_bytes:
+        msg = f"script exceeds {config.max_size_bytes} bytes"
+        raise ScriptLoadError(msg)
+    return body
 
 
 async def _load_script_from_remote(
@@ -87,25 +119,16 @@ async def _load_script_from_remote(
   config: ScriptDataProcessorConfig,
   transport: httpx2.AsyncBaseTransport | None = None,
 ) -> str:
-  auth, headers = build_request_auth(config.auth)
+
   try:
-    async with (
-      httpx2.AsyncClient(
-        timeout=config.timeout, follow_redirects=False, transport=transport, auth=auth, headers=headers
-      ) as client,
-      client.stream("GET", str(source)) as response,
-    ):
-      response.raise_for_status()
-      body = bytearray()
-      async for chunk in response.aiter_bytes():
-        body += chunk
-        if len(body) > config.max_size_bytes:
-          raise ScriptLoadError(f"script exceeds {config.max_size_bytes} bytes")
+    body = await _download_script(source, config, transport)
   except httpx2.HTTPStatusError as e:
-    raise ScriptLoadError(f"remote script request failed with status {e.response.status_code}") from e
+    msg = f"remote script request failed with status {e.response.status_code}"
+    raise ScriptLoadError(msg) from e
   except httpx2.HTTPError as e:
     # Drop the original error, whose text may echo the request URL.
-    raise ScriptLoadError(f"remote script request failed: {type(e).__name__}") from None
+    msg = f"remote script request failed: {type(e).__name__}"
+    raise ScriptLoadError(msg) from None
   return _decode(bytes(body), config.max_size_bytes)
 
 
@@ -113,7 +136,8 @@ async def _load_script_from_local(source: FilePath, max_size: int = 1_000_000) -
   try:
     raw = await asyncio.to_thread(source.read_bytes)
   except OSError as e:
-    raise ScriptLoadError(f"cannot read script file: {e.strerror}") from e
+    msg = f"cannot read script file: {e.strerror}"
+    raise ScriptLoadError(msg) from e
   return _decode(raw, max_size)
 
 
@@ -124,14 +148,22 @@ async def _load_script(config: ScriptDataProcessorConfig, transport: httpx2.Asyn
     return await _load_script_from_remote(config.source, config, transport)
   if config.source is not None:
     return await _load_script_from_local(config.source, config.max_size_bytes)
-  raise ScriptLoadError("no script source configured")
+  msg = "no script source configured"
+  raise ScriptLoadError(msg)
 
 
 def _build_namespace(allowed_modules: frozenset[str]) -> dict[str, Any]:
-  def guarded_import(name: str, globals=None, locals=None, fromlist=(), level=0):
-    if level or name.split(".")[0] not in allowed_modules:
-      raise ImportError(f"import of '{name}' is not allowed")
-    return builtins.__import__(name, globals, locals, fromlist, level)
+  def guarded_import(
+    name: str,
+    global_namespace: dict[str, Any] | None = None,
+    local_namespace: dict[str, Any] | None = None,
+    from_list: tuple[str, ...] = (),
+    level: int = 0,
+  ) -> ModuleType:
+    if level or name.split(".", maxsplit=1)[0] not in allowed_modules:
+      msg = f"import of '{name}' is not allowed"
+      raise ImportError(msg)
+    return builtins.__import__(name, global_namespace, local_namespace, from_list, level)
 
   safe = {n: getattr(builtins, n) for n in _SAFE_BUILTIN_NAMES}
   safe["__import__"] = guarded_import
@@ -142,9 +174,10 @@ def _compile_process(source: str, config: ScriptDataProcessorConfig) -> Callable
   tree = validate_script(source, config.allowed_modules)
   namespace = _build_namespace(config.allowed_modules)
   try:
-    exec(compile(tree, "<aggregator-script>", "exec"), namespace)
+    exec(compile(tree, "<aggregator-script>", "exec"), namespace)  # ruff: ignore[exec-builtin]
   except Exception as e:
-    raise ScriptExecutionError(f"script failed to load: {type(e).__name__}: {e}") from e
+    msg = f"script failed to load: {type(e).__name__}: {e}"
+    raise ScriptExecutionError(msg) from e
   return namespace[PROCESS_FUNCTION_NAME]
 
 
@@ -152,8 +185,13 @@ type AggregateDataFunc = Callable[[dict[str, DataFrame]], Any]
 
 
 async def load_aggregate_data_script(
-  config: ScriptDataProcessorConfig, transport: httpx2.AsyncBaseTransport | None = None
+  config: ScriptDataProcessorConfig,
+  transport: httpx2.AsyncBaseTransport | None = None,
 ) -> AggregateDataFunc:
+  """Load and compile the configured script's aggregate function.
+
+  Returns:
+    The configured script's aggregate function.
+  """
   source = await _load_script(config, transport)
-  aggregate_data_func = _compile_process(source, config)
-  return aggregate_data_func
+  return _compile_process(source, config)

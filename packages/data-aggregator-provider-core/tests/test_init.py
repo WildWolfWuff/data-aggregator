@@ -1,4 +1,4 @@
-import data_aggregator.provider as provider
+from data_aggregator import provider
 
 
 def test_public_api_exported() -> None:

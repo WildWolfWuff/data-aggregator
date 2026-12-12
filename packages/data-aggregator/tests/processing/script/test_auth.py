@@ -20,7 +20,7 @@ async def test_remote_token_auth() -> None:
     seen["auth"] = request.headers.get("authorization")
     return httpx2.Response(200, text=SCRIPT)
 
-  config, transport = _remote(handler, auth=TokenAuthConfig(token="abc"))
+  config, transport = _remote(handler, auth=TokenAuthConfig(token="abc"))  # ruff: ignore[hardcoded-password-func-arg]
   assert await _load_script(config, transport) == SCRIPT
   assert seen["auth"] == "Bearer abc"
 
@@ -33,7 +33,7 @@ async def test_remote_custom_token_header() -> None:
     seen["key"] = request.headers.get("x-api-key")
     return httpx2.Response(200, text=SCRIPT)
 
-  config, transport = _remote(handler, auth=TokenAuthConfig(token="abc", header="X-Api-Key", scheme=None))
+  config, transport = _remote(handler, auth=TokenAuthConfig(token="abc", header="X-Api-Key", scheme=None))  # ruff: ignore[hardcoded-password-func-arg]
   await _load_script(config, transport)
   assert seen["key"] == "abc"
 
@@ -46,7 +46,7 @@ async def test_remote_basic_auth() -> None:
     seen["auth"] = request.headers.get("authorization")
     return httpx2.Response(200, text=SCRIPT)
 
-  config, transport = _remote(handler, auth=BasicAuthConfig(username="u", password="p"))
+  config, transport = _remote(handler, auth=BasicAuthConfig(username="u", password="p"))  # ruff: ignore[hardcoded-password-func-arg]
   await _load_script(config, transport)
   assert seen["auth"] == "Basic dTpw"
 
