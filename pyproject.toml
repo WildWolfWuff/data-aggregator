@@ -95,18 +95,18 @@ select = [
 ]
 
 ignore = [
-  "E111",
-  "E116",
-  "FIX002",
-  "D203",
-  "D213",
+  "indentation-with-invalid-multiple",
+  "unexpected-indentation-comment",
+  "line-contains-todo",
+  "incorrect-blank-line-before-class",
+  "multi-line-summary-second-line",
 ]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "E111", "E116","EM","D","ARG","ANN","PLC","ASYNC"]
+"**/tests/**" = ["assert", "indentation-with-invalid-multiple", "unexpected-indentation-comment","EM","D","ARG","ANN","PLC","ASYNC"]
 
 [tool.ty.environment]
 python-version = "3.14"
