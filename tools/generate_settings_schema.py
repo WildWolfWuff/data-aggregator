@@ -19,7 +19,7 @@ from data_aggregator.settings import AggregatorSettings
 @click.option("--indent", type=click.IntRange(min=0), default=2, show_default=True, help="JSON indentation.")
 def main(output: Path | None, indent: int) -> None:
   """Generate the JSON schema for AggregatorSettings."""
-  schema = json.dumps(AggregatorSettings.model_json_schema(), indent=indent) + "\n"
+  schema = json.dumps(AggregatorSettings.model_json_schema(), indent=indent if indent > 0 else None) + "\n"
   if output is None:
     click.echo(schema, nl=False)
   else:

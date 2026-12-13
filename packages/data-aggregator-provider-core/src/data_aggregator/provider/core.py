@@ -1,5 +1,6 @@
 """Provider plugin contracts and validation helpers."""
 
+import logging
 from abc import ABC
 from enum import StrEnum
 from typing import Any, ClassVar
@@ -47,13 +48,15 @@ class DataProvider[
   config_model: ClassVar[type[DataProviderConfigBase]]
   collector_config_model: ClassVar[type[DataCollectorConfigBase]] = DataCollectorConfigBase
   exporter_config_model: ClassVar[type[DataExporterConfigBase]] = DataExporterConfigBase
-  api_version: ClassVar[int] = PROVIDER_API_VERSION
   capabilities: ClassVar[frozenset[Capability]]
+  api_version: ClassVar[int] = PROVIDER_API_VERSION
 
   def __init__(self, name: str, config: TConfig) -> None:
     """Create a provider instance with its name and validated configuration."""
     self.name = name
     self.config = config
+    self.logger = logging.getLogger(f"data_aggregator.provider.{name}")
+    self.logger.debug("Initialized provider '%s'", name)
 
   def validate_collector_config(self, config: object) -> TCollector:
     """Validate and parse a collector configuration.

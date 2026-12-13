@@ -22,6 +22,7 @@ package = true
 
 [tool.uv.build-backend]
 module-name = "data_aggregator.provider"
+namespace = true
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

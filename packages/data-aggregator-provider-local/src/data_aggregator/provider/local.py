@@ -49,6 +49,15 @@ class LocalProvider(
   capabilities: ClassVar[frozenset[Capability]] = frozenset({Capability.COLLECT, Capability.EXPORT})
 
   async def collect(self, name: str, collector: LocalCollectorConfig) -> dict[str, DataFrame]:
+    """Collect configured local tables.
+
+    Args:
+      name: Name of the collection operation.
+      collector: Configuration containing the tables and rows to collect.
+
+    Returns:
+      A mapping of table names to collected data frames.
+    """
     logger = self.logger.getChild(name)
     result: dict[str, DataFrame] = {}
     for table_name, table_data in collector.data.items():
@@ -57,6 +66,15 @@ class LocalProvider(
     return result
 
   async def export(self, data: DataFrame, name: str, exporter: LocalExporterConfig) -> None:
+    """Export a data frame through the local provider.
+
+    The export prints the data to the console, either as JSON or in the default format depending on the configuration.
+
+    Args:
+      data: Data frame to export.
+      name: Name of the export operation.
+      exporter: Configuration controlling the export format.
+    """
     logger = self.logger.getChild(name)
     if exporter.asjson:
       logger.debug("Exporting data as JSON")
